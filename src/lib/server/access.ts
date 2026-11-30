@@ -2,8 +2,6 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
-import { db } from "@/db";
 import { memberships, organizations, projectMembers, projects } from "@/db/schema";
 import { getInstallationLicense } from "@/lib/license";
 
@@ -13,10 +11,12 @@ export const requirePaidUser = async () => {
   const license = getInstallationLicense(host);
   if (!license.ok) redirect(`/lizenz?grund=${license.reason}`);
 
+  const { auth } = await import("@/auth");
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) redirect("/api/auth/signin");
 
+  const { db } = await import("@/db");
   const [membership] = await db
     .select({ org: organizations, role: memberships.role })
     .from(memberships)
@@ -47,6 +47,7 @@ export const requirePaidUser = async () => {
 /** Projektzugriff: Mitglied der Organisation oder eingeladen. Liefert die effektive Rolle. */
 export const requireProjectAccess = async (projectId: string) => {
   const ctx = await requirePaidUser();
+  const { db } = await import("@/db");
   const [project] = await db.select().from(projects).where(eq(projects.id, projectId)).limit(1);
   if (!project) redirect("/projekte");
 
