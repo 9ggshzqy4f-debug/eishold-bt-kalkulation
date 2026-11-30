@@ -1,3 +1,4 @@
+import { cache } from "react";
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
@@ -6,7 +7,7 @@ import { memberships, organizations, projectMembers, projects } from "@/db/schem
 import { getInstallationLicense } from "@/lib/license";
 
 /** 1. Installation braucht gültige Lizenz, 2. Benutzer eingeloggt, 3. Organisation hat bezahlt. */
-export const requirePaidUser = async () => {
+export const requirePaidUser = cache(async () => {
   const host = (await headers()).get("host") ?? undefined;
   const license = getInstallationLicense(host);
   if (!license.ok) redirect(`/lizenz?grund=${license.reason}`);
@@ -42,7 +43,7 @@ export const requirePaidUser = async () => {
   if (!paid) redirect("/lizenz?grund=kein-abo");
 
   return { userId, org: membership.org, role: membership.role, user: session.user };
-};
+});
 
 /** Projektzugriff: Mitglied der Organisation oder eingeladen. Liefert die effektive Rolle. */
 export const requireProjectAccess = async (projectId: string) => {

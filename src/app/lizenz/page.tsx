@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 export const metadata: Metadata = { title: "Lizenz und Abo" };
 
@@ -11,11 +12,17 @@ const reasons = {
   "kein-abo": "Für dein Konto steht kein aktives Organisationsabo zur Verfügung.",
 };
 
-export default async function LicensePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ grund?: string | string[] }>;
-}) {
+type LicensePageProps = { searchParams: Promise<{ grund?: string | string[] }> };
+
+export default function LicensePage(props: LicensePageProps) {
+  return (
+    <Suspense>
+      <LicenseMessage {...props} />
+    </Suspense>
+  );
+}
+
+async function LicenseMessage({ searchParams }: LicensePageProps) {
   const { grund } = await searchParams;
   const message = typeof grund === "string" && Object.hasOwn(reasons, grund)
     ? reasons[grund as keyof typeof reasons]
