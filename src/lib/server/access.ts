@@ -1,9 +1,10 @@
 import { cache } from "react";
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, exists, or } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { z } from "zod";
 import { memberships, organizations, projectMembers, projects } from "@/db/schema";
 import { getInstallationLicense } from "@/lib/license";
 
@@ -50,8 +51,13 @@ export const requirePaidUser = cache(async () => {
 /** Projektzugriff: Mitglied der Organisation oder eingeladen. Liefert die effektive Rolle. */
 export const requireProjectAccess = async (projectId: string) => {
   const ctx = await requirePaidUser();
+  if (!z.uuid().safeParse(projectId).success) redirect("/projekte");
   const { db } = await import("@/db");
-  const [project] = await db.select().from(projects).where(eq(projects.id, projectId)).limit(1);
+  const invitation = and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, ctx.userId));
+  const [project] = await db.select().from(projects).where(and(
+    eq(projects.id, projectId),
+    or(eq(projects.organizationId, ctx.org.id), exists(db.select({ id: projectMembers.id }).from(projectMembers).where(invitation))),
+  )).limit(1);
   if (!project) redirect("/projekte");
 
   if (project.organizationId === ctx.org.id) return { ...ctx, project, projectRole: "owner" as const };
@@ -59,7 +65,7 @@ export const requireProjectAccess = async (projectId: string) => {
   const [invite] = await db
     .select()
     .from(projectMembers)
-    .where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, ctx.userId)))
+    .where(invitation)
     .limit(1);
   if (!invite) redirect("/projekte");
   return { ...ctx, project, projectRole: invite.role };

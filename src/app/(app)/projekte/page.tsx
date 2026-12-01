@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { projects } from "@/db/schema";
 import { requirePaidUser } from "@/lib/server/access";
@@ -44,7 +45,7 @@ export default async function ProjectsPage({
           {rows.map((project) => (
             <li key={project.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-4">
               <div className="min-w-0 break-words">
-                <p className="font-medium">{project.name}{project.archived && <span className="ml-2 text-sm text-muted">Archiviert</span>}</p>
+                <p className="font-medium"><Link href={`/projekte/${project.id}`} className="text-accent underline underline-offset-4">{project.name}</Link>{project.archived && <span className="ml-2 text-sm text-muted">Archiviert</span>}</p>
                 {project.address && <p className="text-sm text-muted">{project.address}</p>}
               </div>
               <time className="text-sm text-muted" dateTime={project.updatedAt.toISOString()}>{date.format(project.updatedAt)}</time>
