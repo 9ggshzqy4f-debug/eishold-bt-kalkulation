@@ -3,11 +3,13 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { memberships, organizations, projectMembers, projects } from "@/db/schema";
 import { getInstallationLicense } from "@/lib/license";
 
 /** 1. Installation braucht gültige Lizenz, 2. Benutzer eingeloggt, 3. Organisation hat bezahlt. */
 export const requirePaidUser = cache(async () => {
+  await connection();
   const host = (await headers()).get("host") ?? undefined;
   const license = getInstallationLicense(host);
   if (!license.ok) redirect(`/lizenz?grund=${license.reason}`);
