@@ -17,6 +17,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <Link href={`/projekte/${project.id}/zeitplan`} className="underline">Zeitplan</Link>
           <Link href={`/projekte/${project.id}/notizen`} className="underline">Offene Punkte und Notizen</Link>
           <Link href={`/projekte/${project.id}/zusammenarbeit`} className="underline">Zusammenarbeit</Link>
+          <Link href={`/projekte/${project.id}/exporte`} className="underline">PDF-Exporte</Link>
         </nav>
       </div>
       {input.success ? (
