@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { calculate } from "@/lib/calc/calc";
 import { ProjectInput, type ProjectInput as Input } from "@/lib/calc/schema";
 import { saveProject } from "./actions";
+import { QuickCheck } from "./quick-check";
 import { equityFields, generalFields, groups, newUnit, unitFields, vatLabels, type Field } from "./fields";
 
 const currency = new Intl.NumberFormat("de-AT", { style: "currency", currency: "EUR" });
@@ -83,6 +84,8 @@ export function ProjectEditor({ id, initialInput, initialRevision, readOnly }: {
   }
 
   return (
+    <>
+    {!readOnly && <QuickCheck address={draft.address} apply={(input) => { setDraft(input); setMessage(""); }} />}
     <form onSubmit={submit} className="mt-8 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
       <fieldset disabled={readOnly || pending} className="min-w-0 space-y-8">
         <legend className="sr-only">Kalkulationseingaben</legend>
@@ -199,6 +202,7 @@ export function ProjectEditor({ id, initialInput, initialRevision, readOnly }: {
         {message && <p role="status" className="text-sm">{message}</p>}
       </aside>
     </form>
+    </>
   );
 }
 
