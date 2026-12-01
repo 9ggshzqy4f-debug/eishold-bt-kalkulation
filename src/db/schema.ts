@@ -1,5 +1,7 @@
 import {
   boolean,
+  date,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -103,7 +105,32 @@ export const projects = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("projects_org").on(t.organizationId)],
+  (t) => [
+    index("projects_org").on(t.organizationId),
+    uniqueIndex("projects_org_id").on(t.organizationId, t.id),
+  ],
+);
+
+export const milestoneKind = pgEnum("milestone_kind", [
+  "acquisition", "permit", "salesStart", "sold75", "constructionStart", "completion", "handover",
+]);
+
+export const projectMilestones = pgTable(
+  "project_milestones",
+  {
+    organizationId: uuid("organization_id").notNull(),
+    projectId: uuid("project_id").notNull(),
+    kind: milestoneKind("kind").notNull(),
+    plannedDate: date("planned_date", { mode: "string" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.organizationId, t.projectId, t.kind] }),
+    foreignKey({
+      name: "project_milestones_project_org_fk",
+      columns: [t.organizationId, t.projectId],
+      foreignColumns: [projects.organizationId, projects.id],
+    }).onDelete("cascade"),
+  ],
 );
 
 /** Eingefrorene Stände, z. B. „Bank-Version 1“ – Grundlage für Exporte */
