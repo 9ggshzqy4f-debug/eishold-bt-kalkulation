@@ -10,7 +10,8 @@ import { requirePaidUser } from "@/lib/server/access";
 const projectName = z.string().trim().min(1).max(120);
 
 export async function createProject(formData: FormData) {
-  const { org, userId } = await requirePaidUser();
+  const { org, userId, guest } = await requirePaidUser();
+  if (guest) redirect("/projekte");
   const name = projectName.safeParse(formData.get("name"));
   if (!name.success) redirect("/projekte?fehler=name");
 

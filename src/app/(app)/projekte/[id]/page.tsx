@@ -16,6 +16,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         <nav aria-label="Projektansichten" className="flex flex-wrap gap-4 text-sm text-accent underline-offset-4">
           <Link href={`/projekte/${project.id}/zeitplan`} className="underline">Zeitplan</Link>
           <Link href={`/projekte/${project.id}/notizen`} className="underline">Offene Punkte und Notizen</Link>
+          <Link href={`/projekte/${project.id}/zusammenarbeit`} className="underline">Zusammenarbeit</Link>
         </nav>
       </div>
       {input.success ? (

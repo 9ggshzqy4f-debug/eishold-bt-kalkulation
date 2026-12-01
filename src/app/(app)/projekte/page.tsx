@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
-import { projects } from "@/db/schema";
-import { requirePaidUser } from "@/lib/server/access";
+import { and, desc, eq, exists, or } from "drizzle-orm";
+import { organizations, projectMembers, projects } from "@/db/schema";
+import { paidOrganization, requirePaidUser } from "@/lib/server/access";
 import { createProject } from "./actions";
 
 export const metadata: Metadata = { title: "Projekte" };
@@ -14,20 +14,25 @@ export default async function ProjectsPage({
 }: {
   searchParams: Promise<{ fehler?: string }>;
 }) {
-  const { org } = await requirePaidUser();
+  const { org, guest, userId, license } = await requirePaidUser();
   const { db } = await import("@/db");
   const { fehler } = await searchParams;
   const rows = await db
     .select({ id: projects.id, name: projects.name, address: projects.address, updatedAt: projects.updatedAt, archived: projects.archived })
     .from(projects)
-    .where(eq(projects.organizationId, org.id))
+    .innerJoin(organizations, eq(organizations.id, projects.organizationId))
+    .where(and(paidOrganization(license.plan), or(
+      guest ? undefined : eq(projects.organizationId, org.id),
+      exists(db.select({ id: projectMembers.id }).from(projectMembers)
+        .where(and(eq(projectMembers.projectId, projects.id), eq(projectMembers.userId, userId)))),
+    )))
     .orderBy(desc(projects.updatedAt), desc(projects.id));
 
   return (
     <>
-      <p className="text-sm font-semibold text-accent">{org.name}</p>
+      <p className="text-sm font-semibold text-accent">{guest ? "Eingeladene Projekte" : org.name}</p>
       <h1 className="mt-2 text-4xl font-semibold tracking-tight">Projekte</h1>
-      <form action={createProject} className="mt-10 flex max-w-2xl flex-wrap items-end gap-3">
+      {!guest && <form action={createProject} className="mt-10 flex max-w-2xl flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1">
           <label htmlFor="name" className="mb-2 block text-sm font-medium">Projektname</label>
           <input id="name" name="name" required maxLength={120}
@@ -37,7 +42,7 @@ export default async function ProjectsPage({
         </div>
         <button className="rounded-md bg-accent px-4 py-2.5 font-semibold text-on-accent">Neues Projekt</button>
         {fehler === "name" && <p id="projektname-fehler" role="alert" className="w-full text-sm">Gib einen Projektnamen mit 1 bis 120 Zeichen ein.</p>}
-      </form>
+      </form>}
       {rows.length === 0 ? (
         <p className="mt-10 border-t border-line pt-5 text-muted">Für diese Organisation sind noch keine Projekte angelegt.</p>
       ) : (
