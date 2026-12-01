@@ -13,9 +13,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       <Link href="/projekte" className="text-sm text-accent underline underline-offset-4">Alle Projekte</Link>
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="break-words text-4xl font-semibold tracking-tight">{project.name}</h1>
-        <Link href={`/projekte/${project.id}/zeitplan`} className="text-sm text-accent underline underline-offset-4">
-          Zeitplan
-        </Link>
+        <nav aria-label="Projektansichten" className="flex flex-wrap gap-4 text-sm text-accent underline-offset-4">
+          <Link href={`/projekte/${project.id}/zeitplan`} className="underline">Zeitplan</Link>
+          <Link href={`/projekte/${project.id}/notizen`} className="underline">Offene Punkte und Notizen</Link>
+        </nav>
       </div>
       {input.success ? (
         <ProjectEditor
