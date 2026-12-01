@@ -14,6 +14,7 @@ export const QuickInput = z.object({
   notaryFlat: amount,
   mortgageFactor: z.number().min(1),
   mortgageRegistrationRate: rate,
+  loanFeeRate: rate.default(0),
   interestFactor: amount,
   projectMonths: z.number().int().min(1),
   softCostRate: rate,
@@ -28,6 +29,7 @@ export const QuickInput = z.object({
     constructionCostPerSqm: amount,
     includeInSoftCosts: z.boolean(),
     salePricePerSqm: amount,
+    rentPerSqmMonth: amount.default(0),
   })).min(1),
 });
 export type QuickInput = z.input<typeof QuickInput>;
@@ -41,7 +43,7 @@ export function calculateQuick(raw: QuickInput) {
 
   const mortgageRegistration = input.loanAmount * input.mortgageFactor * input.mortgageRegistrationRate;
   const interest = input.loanAmount * input.interestFactor;
-  const financing = mortgageRegistration + interest;
+  const financing = mortgageRegistration + interest + input.loanAmount * input.loanFeeRate;
 
   const lines = input.units.map((unit) => ({
     netConstruction: unit.area * unit.constructionCostPerSqm,
@@ -68,7 +70,6 @@ export function calculateQuick(raw: QuickInput) {
 
 export function quickToDetail(raw: QuickInput): DetailInput {
   const input = QuickInput.parse(raw);
-  const result = calculateQuick(input);
   const annualInterest = input.interestFactor / (input.projectMonths / 12);
   if (annualInterest > 1) {
     throw new RangeError("Der Zinsfaktor ergibt für die Projektdauer einen Jahreszins über 100 %.");
@@ -84,14 +85,13 @@ export function quickToDetail(raw: QuickInput): DetailInput {
     },
     financing: {
       loanAmount: input.loanAmount, mortgageFactor: input.mortgageFactor,
-      mortgageRegistrationRate: input.mortgageRegistrationRate, loanFeeRate: 0,
+      mortgageRegistrationRate: input.mortgageRegistrationRate, loanFeeRate: input.loanFeeRate,
       interestRateAcquisition: annualInterest,
       interestRateConstruction: 0, projectMonths: input.projectMonths,
       constructionMonths: 0, constructionLoanAmount: 0,
     },
     construction: {
-      // Die Detailkalkulation wendet den Satz auf alle Baupositionen an.
-      softCostRate: result.netConstruction === 0 ? 0 : result.softCosts / result.netConstruction,
+      softCostRate: input.softCostRate,
       softCostVatRate: input.constructionVatRate,
     },
     sale: {
@@ -102,7 +102,8 @@ export function quickToDetail(raw: QuickInput): DetailInput {
     units: input.units.map((unit) => ({
       id: unit.id, name: unit.name, kind: unit.kind, area: unit.area,
       constructionCostPerSqm: unit.constructionCostPerSqm, constructionVatRate: input.constructionVatRate,
-      salePricePerSqm: unit.salePricePerSqm, saleVatRate: 0, rentPerSqmMonth: 0,
+      salePricePerSqm: unit.salePricePerSqm, saleVatRate: 0, rentPerSqmMonth: unit.rentPerSqmMonth,
+      includeInSoftCosts: unit.includeInSoftCosts,
     })),
   });
 }

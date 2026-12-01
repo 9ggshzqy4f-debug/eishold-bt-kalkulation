@@ -1,6 +1,6 @@
 import { ProjectInput, type EquityKind, type ProjectInputRaw } from "./schema";
 
-export const DETAIL_ENGINE_VERSION = "detail-1";
+export const DETAIL_ENGINE_VERSION = "detail-2";
 
 export const EQUITY_TIER: Record<EquityKind, 1 | 2 | 3 | 4> = {
   cash: 1,
@@ -113,10 +113,13 @@ export const calculate = (raw: ProjectInputRaw): CalcResult => {
 
   // --- Bau (Zeilen 26–30) ---
   let hardCost = 0;
+  let softCostBase = 0;
   for (const u of p.units) {
-    hardCost += add(`build:${u.id}`, `Umbau ${u.name}`, "construction", u.area * u.constructionCostPerSqm, u.constructionVatRate);
+    const cost = add(`build:${u.id}`, `Umbau ${u.name}`, "construction", u.area * u.constructionCostPerSqm, u.constructionVatRate);
+    hardCost += cost;
+    if (u.includeInSoftCosts) softCostBase += cost;
   }
-  const softCost = add("softCost", "Baunebenkosten", "construction", hardCost * c.softCostRate, c.softCostVatRate);
+  const softCost = add("softCost", "Baunebenkosten", "construction", softCostBase * c.softCostRate, c.softCostVatRate);
   add(
     "constructionInterest",
     "Bauzinsen",
@@ -126,7 +129,7 @@ export const calculate = (raw: ProjectInputRaw): CalcResult => {
   );
 
   // --- Verkauf (Zeilen 33–35) ---
-  add("developerFee", "Bauträgeranteil", "sale", hardCost * s.developerFeeRate, s.developerFeeVatRate);
+  add("developerFee", "Bauträgeranteil", "sale", (hardCost + (s.developerFeeIncludesSoftCosts ? softCost : 0)) * s.developerFeeRate, s.developerFeeVatRate);
   add("marketing", "Vermarktung", "sale", s.marketingFlat, s.marketingVatRate);
   const brokerBase = s.saleBrokerBase === "gross" ? revenueGrossWithVat : revenueNet;
   add("saleBroker", "Makler Verkauf", "sale", brokerBase * s.saleBrokerRate, s.saleBrokerVatRate);

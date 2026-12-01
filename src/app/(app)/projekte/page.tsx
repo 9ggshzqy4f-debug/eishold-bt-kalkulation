@@ -31,7 +31,10 @@ export default async function ProjectsPage({
   return (
     <>
       <p className="text-sm font-semibold text-accent">{guest ? "Eingeladene Projekte" : org.name}</p>
-      <h1 className="mt-2 text-4xl font-semibold tracking-tight">Projekte</h1>
+      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="text-4xl font-semibold tracking-tight">Projekte</h1>
+        {!guest && <Link href="/projekte/import" className="text-sm text-accent underline underline-offset-4">Excel importieren</Link>}
+      </div>
       {!guest && <form action={createProject} className="mt-10 flex max-w-2xl flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1">
           <label htmlFor="name" className="mb-2 block text-sm font-medium">Projektname</label>
