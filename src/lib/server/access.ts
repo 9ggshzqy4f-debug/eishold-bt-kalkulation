@@ -30,7 +30,7 @@ export const requirePaidUser = cache(async () => {
     if (license.payload.plan !== "internal") redirect("/lizenz?grund=kein-abo");
     const [org] = await db
       .insert(organizations)
-      .values({ name: license.payload.licensee, subscriptionStatus: "active" })
+      .values({ name: "eishold", subscriptionStatus: "active" })
       .returning();
     await db.insert(memberships).values({ organizationId: org.id, userId, role: "owner" });
     return { userId, org, role: "owner" as const, user: session.user };
