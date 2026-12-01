@@ -41,6 +41,6 @@ describe("Schnellcheck Vorlage B", () => {
 
   it("übernimmt einen Schnellcheck ohne Baukosten ohne Division durch null", () => {
     const zero = { ...reference, units: reference.units.map((unit) => ({ ...unit, constructionCostPerSqm: 0 })) };
-    expect(quickToDetail(zero).construction.softCostRate).toBe(0);
+    expect(calculate(quickToDetail(zero)).groups.construction.gross).toBe(0);
   });
 });

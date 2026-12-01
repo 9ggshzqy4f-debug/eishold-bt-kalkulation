@@ -31,6 +31,7 @@ export const Unit = z.object({
   area: z.number().min(0), // F7
   constructionCostPerSqm: money, // K7
   constructionVatRate: rate.default(0.2), // G26
+  includeInSoftCosts: z.boolean().default(true),
   salePricePerSqm: money, // B39
   saleVatRate: rate.default(0.2), // G39
   rentPerSqmMonth: money.default(0), // B43
@@ -79,6 +80,7 @@ export const ProjectInput = z.object({
 
   sale: z.object({
     developerFeeRate: rate.default(0.05), // B33 Bauträgeranteil
+    developerFeeIncludesSoftCosts: z.boolean().default(false),
     developerFeeVatRate: rate.default(0.2), // G33
     marketingFlat: money.default(10000), // C34
     marketingVatRate: rate.default(0), // G34
