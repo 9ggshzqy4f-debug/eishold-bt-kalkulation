@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { calculate } from "@/lib/calc/calc";
 import { ProjectInput, type ProjectInput as Input } from "@/lib/calc/schema";
 import { saveProject } from "./actions";
+import { createVariant } from "./varianten/actions";
 import { QuickCheck } from "./quick-check";
 import { equityFields, generalFields, groups, newUnit, unitFields, vatLabels, type Field } from "./fields";
 
@@ -57,6 +59,8 @@ export function ProjectEditor({ id, initialInput, initialRevision, readOnly }: {
   const [revision, setRevision] = useState(initialRevision);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
+  const [variantName, setVariantName] = useState("");
+  const [savingVariant, setSavingVariant] = useState(false);
   const validated = ProjectInput.safeParse(draft);
   const invalidPaths = new Set(validated.success ? [] : validated.error.issues.map((issue) => issue.path.join(".")));
   const calculation = validated.success ? calculate(validated.data) : null;
@@ -65,7 +69,7 @@ export function ProjectEditor({ id, initialInput, initialRevision, readOnly }: {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || readOnly || !validated.success) return;
+    if (pending || savingVariant || readOnly || !validated.success) return;
     setPending(true);
     setMessage("");
     try {
@@ -83,11 +87,30 @@ export function ProjectEditor({ id, initialInput, initialRevision, readOnly }: {
     }
   }
 
+  async function saveVariant() {
+    if (pending || savingVariant || readOnly || !validated.success || !variantName.trim()) return;
+    setSavingVariant(true);
+    setMessage("");
+    try {
+      const result = await createVariant(id, { label: variantName, input: validated.data });
+      if (result.number) {
+        setVariantName("");
+        setMessage(`Variante #${result.number} gespeichert.`);
+      } else {
+        setMessage(result.error ?? "Die Variante konnte nicht gespeichert werden.");
+      }
+    } catch {
+      setMessage("Die Variante konnte nicht gespeichert werden. Versuche es erneut.");
+    } finally {
+      setSavingVariant(false);
+    }
+  }
+
   return (
     <>
     {!readOnly && <QuickCheck address={draft.address} apply={(input) => { setDraft(input); setMessage(""); }} />}
     <form onSubmit={submit} className="mt-8 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
-      <fieldset disabled={readOnly || pending} className="min-w-0 space-y-8">
+      <fieldset disabled={readOnly || pending || savingVariant} className="min-w-0 space-y-8">
         <legend className="sr-only">Kalkulationseingaben</legend>
         <Section title="Projektdaten">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -194,12 +217,37 @@ export function ProjectEditor({ id, initialInput, initialRevision, readOnly }: {
           </dl>
         ) : <p className="text-sm text-muted">Korrigiere die als ungültig markierten Eingaben.</p>}
         {readOnly ? <p className="text-sm text-muted">Lesezugriff</p> : (
-          <button type="submit" disabled={pending || !validated.success}
+          <button type="submit" disabled={pending || savingVariant || !validated.success}
             className="rounded-md bg-accent px-4 py-2 font-semibold text-on-accent disabled:opacity-50">
             {pending ? "Speichert …" : "Kalkulation speichern"}
           </button>
         )}
         {message && <p role="status" className="text-sm">{message}</p>}
+        <section className="space-y-3 border-t border-line pt-4">
+          <h3 className="font-semibold">Varianten</h3>
+          {!readOnly && (
+            <>
+              <label className="block space-y-1 text-sm">
+                <span>Variantenname</span>
+                <input className={fieldStyle} value={variantName} maxLength={100}
+                  onChange={(event) => setVariantName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                    event.preventDefault();
+                    void saveVariant();
+                  }} />
+              </label>
+              <p className="text-sm text-muted">Speichert den aktuellen Entwurf als Variante. Der Projektstand bleibt erhalten.</p>
+              <button type="button" onClick={saveVariant} className={actionStyle}
+                disabled={pending || savingVariant || !variantName.trim() || !validated.success}>
+                {savingVariant ? "Speichert …" : "Als Variante speichern"}
+              </button>
+            </>
+          )}
+          <Link href={`/projekte/${id}/varianten`} className="block text-sm text-accent underline underline-offset-4">
+            Varianten vergleichen
+          </Link>
+        </section>
       </aside>
     </form>
     </>
