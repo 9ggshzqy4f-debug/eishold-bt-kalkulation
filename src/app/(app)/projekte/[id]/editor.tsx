@@ -18,6 +18,10 @@ type Value = string | number | boolean | null | undefined;
 function FieldInput({ field, value, change, invalid }: {
   field: Field; value: Value; change: (value: Value) => void; invalid?: boolean;
 }) {
+  if (field.kind === "boolean") {
+    return <input type="checkbox" aria-label={field.label} checked={value === true}
+      onChange={(event) => change(event.target.checked)} />;
+  }
   if (field.options) {
     return (
       <select aria-label={field.label} aria-invalid={invalid} value={String(value ?? "")}

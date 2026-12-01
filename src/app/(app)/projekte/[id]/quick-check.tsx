@@ -13,6 +13,7 @@ const fields = {
   notaryFlat: "Notar (€)",
   mortgageFactor: "Pfandbestellungsfaktor",
   mortgageRegistrationRate: "Pfandeintragung (%)",
+  loanFeeRate: "Darlehensgebühr (%)",
   interestFactor: "Zinsfaktor für die Gesamtlaufzeit (%)",
   projectMonths: "Projektdauer (Monate)",
   softCostRate: "Baunebenkosten (%)",
@@ -25,7 +26,8 @@ const unitFields = {
   area: "Fläche (m²) / Menge",
   constructionCostPerSqm: "Baukosten netto (€ je m² / Einheit)",
   salePricePerSqm: "Verkaufserlös (€ je m² / Einheit)",
-} satisfies Record<"area" | "constructionCostPerSqm" | "salePricePerSqm", string>;
+  rentPerSqmMonth: "Monatsmiete (€ je m² / Einheit)",
+} satisfies Record<"area" | "constructionCostPerSqm" | "salePricePerSqm" | "rentPerSqmMonth", string>;
 
 const styles = "w-full rounded-md border border-line bg-background px-3 py-2";
 const button = "rounded-md border border-line px-3 py-2 disabled:opacity-50";
@@ -33,15 +35,15 @@ const currency = new Intl.NumberFormat("de-AT", { style: "currency", currency: "
 
 type Unit = QuickInput["units"][number];
 
-function emptyUnit(id: string): Unit {
-  return { id, name: "", kind: "wohnen", area: 0, constructionCostPerSqm: 0, salePricePerSqm: 0, includeInSoftCosts: true };
+function emptyUnit(id: string): ReturnType<typeof QuickInput.parse>["units"][number] {
+  return { id, name: "", kind: "wohnen", area: 0, constructionCostPerSqm: 0, salePricePerSqm: 0, rentPerSqmMonth: 0, includeInSoftCosts: true };
 }
 
 export function QuickCheck({ address, apply }: { address: string; apply: (input: ProjectInput) => void }) {
-  const [draft, setDraft] = useState<QuickInput>({
+  const [draft, setDraft] = useState<Omit<ReturnType<typeof QuickInput.parse>, "address">>({
     purchasePrice: 0, loanAmount: 0, purchaseBrokerRate: 0.036,
     landRegistryRate: 0.011, transferTaxRate: 0.035, notaryFlat: 0,
-    mortgageFactor: 1.3, mortgageRegistrationRate: 0.012, interestFactor: 0,
+    mortgageFactor: 1.3, mortgageRegistrationRate: 0.012, loanFeeRate: 0, interestFactor: 0,
     projectMonths: 12, softCostRate: 0.12, constructionVatRate: 0.2,
     marketingFlat: 0, saleBrokerRate: 0.018, units: [emptyUnit("quick-1")],
   });
