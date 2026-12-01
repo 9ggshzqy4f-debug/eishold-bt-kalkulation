@@ -11,7 +11,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <Link href="/projekte" className="text-sm text-accent underline underline-offset-4">Alle Projekte</Link>
-      <h1 className="mt-4 break-words text-4xl font-semibold tracking-tight">{project.name}</h1>
+      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="break-words text-4xl font-semibold tracking-tight">{project.name}</h1>
+        <Link href={`/projekte/${project.id}/zeitplan`} className="text-sm text-accent underline underline-offset-4">
+          Zeitplan
+        </Link>
+      </div>
       {input.success ? (
         <ProjectEditor
           key={project.id}
