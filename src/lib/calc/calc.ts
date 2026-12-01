@@ -1,5 +1,7 @@
 import { ProjectInput, type EquityKind, type ProjectInputRaw } from "./schema";
 
+export const DETAIL_ENGINE_VERSION = "detail-1";
+
 export const EQUITY_TIER: Record<EquityKind, 1 | 2 | 3 | 4> = {
   cash: 1,
   landContribution: 1,
