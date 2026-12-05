@@ -1,6 +1,6 @@
 import { EquityKind, ProjectInput, UnitKind, VatMode, type ProjectInput as Input } from "@/lib/calc/schema";
 
-export type Field = { label: string; kind?: "text" | "number" | "percent" | "nullable"; options?: Record<string, string> };
+export type Field = { label: string; kind?: "text" | "number" | "percent" | "nullable" | "boolean"; options?: Record<string, string> };
 const percent = (label: string): Field => ({ label: `${label} (%)`, kind: "percent" });
 const number = (label: string): Field => ({ label, kind: "number" });
 
@@ -45,6 +45,7 @@ export const groups = {
   } },
   sale: { title: "Verkauf", fields: {
     developerFeeRate: percent("Bauträgeranteil"),
+    developerFeeIncludesSoftCosts: { label: "Baunebenkosten in Basis für Bauträgeranteil", kind: "boolean" },
     developerFeeVatRate: percent("USt Bauträgeranteil"),
     marketingFlat: number("Vermarktung (€)"),
     marketingVatRate: percent("USt Vermarktung"),
@@ -68,6 +69,7 @@ export const unitFields = {
   area: number("Fläche (m²) / Menge"),
   constructionCostPerSqm: number("Baukosten (€ je m² / Einheit)"),
   constructionVatRate: percent("USt Bau"),
+  includeInSoftCosts: { label: "In Baunebenkostenbasis einbeziehen", kind: "boolean" },
   salePricePerSqm: number("Verkaufspreis (€ je m² / Einheit)"),
   saleVatRate: percent("USt Verkauf"),
   rentPerSqmMonth: number("Monatsmiete (€ je m² / Einheit)"),
